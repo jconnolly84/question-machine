@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Question Machine</title>
+<meta name="description" content="Type a topic and get a classroom question with key points. The AI runs on your own computer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2317324d'/><text x='16' y='24' font-size='22' font-weight='800' text-anchor='middle' fill='%23ffd23f' font-family='sans-serif'>?</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>The Question Machine</h1>
+  <div id="engine" class="engine" role="status"></div>
+</header>
+
+<main>
+  <form id="form" class="controls">
+    <label class="field topic">Topic
+      <input id="topic" required maxlength="80" autocomplete="off" placeholder="Try volcanoes, Macbeth or social media">
+    </label>
+    <button id="go" class="primary" type="submit">Make a question</button>
+    <label class="field">Age group
+      <select id="age"><option>ages 5 to 7</option><option>ages 7 to 11</option><option selected>ages 11 to 14</option><option>ages 14 to 16</option><option>ages 16 to 18</option></select>
+    </label>
+    <label class="field">Question style <select id="layout"></select></label>
+    <fieldset class="ladder"><legend>Thinking level (Bloom’s)</legend><div id="ladder"></div></fieldset>
+    <details class="notes"><summary>Facts to use</summary>
+      <label class="check"><input type="checkbox" id="wiki" checked> Look the topic up on Wikipedia (sends only the topic)</label>
+      <label class="field">Or paste your own lesson notes, which are used instead and stay on this computer
+        <textarea id="notes" rows="4" maxlength="2500"></textarea></label>
+    </details>
+  </form>
+
+  <section class="output" aria-live="polite">
+    <div id="stage" class="stage"></div>
+    <div class="bar">
+      <button id="present" type="button">Show to class</button>
+      <button id="another" type="button">Another question</button>
+      <button id="redo" type="button">Rewrite answers for my edited question</button>
+    </div>
+    <div id="answers" class="answers"></div>
+  </section>
+</main>
+
+<footer><span id="samples"></span></footer>
+
+<div id="show" class="show" hidden>
+  <div id="showStage" class="stage"></div>
+  <ol id="showPoints"></ol>
+  <div class="showbar">
+    <button id="hintBtn" type="button">Hint</button>
+    <button id="starterBtn" type="button">Sentence starter</button>
+    <button id="reveal" type="button">Reveal a point</button>
+    <span class="timer"><button data-t="30" type="button">Think 30s</button><button data-t="60" type="button">Pair 1m</button><button data-t="120" type="button">Share 2m</button><output id="clock"></output></span>
+    <button id="close" type="button">Close</button>
+  </div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

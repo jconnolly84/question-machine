@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf-8><title>Question Machine model test</title><pre id=o></pre><script type=module>
+import {Engine} from './js/engine.js';import {fetchSource} from './js/prompt.js';
+const T=[['Social media','evaluate','versus'],['Photosynthesis','understand','big'],['Causes of World War One','analyse','odd'],['Fractions','apply','big'],['Macbeth','evaluate','scale'],['Climate change','create','big'],['The water cycle','remember','big'],['Healthy eating','analyse','versus'],['Computer algorithms','understand','odd'],['Volcanoes','apply','big']];
+const o=document.getElementById('o');window.S={n:0};
+window.run=async(id,dtype='q4f16')=>{try{const e=new Engine({id,dtype});const t=performance.now();await e.load();S.load=performance.now()-t|0;for(const[topic,bloom,layout]of T){const s=await fetchSource(topic).catch(()=>null);const a=performance.now();let q=0;const c=await e.compose({topic,bloom,layout,age:'ages 11 to 14',source:s?.text||''},()=>q||=performance.now()-a|0);o.textContent+=`\n## ${topic}/${bloom}/${layout} [${s?.title}] question ${q}ms, all ${performance.now()-a|0}ms\nQ ${c.question}\n${c.options.map(x=>'O '+x+'\n').join('')}${c.points.map(x=>'P '+x+'\n').join('')}M ${c.misconception}\nF ${c.followUp}\nH ${c.hint}\nS ${c.starter}\nW ${c.words}\n`;S.n++}e.w.terminate()}catch(e){S.err=String(e)}}
+</script>
