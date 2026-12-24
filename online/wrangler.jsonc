@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "question-machine",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ai": { "binding": "AI" },
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "8401", "simple": { "limit": 30, "period": 60 } }],
+  "vars": {
+    "MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    "ALLOWED_ORIGINS": "https://jconnolly84.github.io,http://localhost:8765,http://localhost:8766"
+  }
+  // ACCESS_CODE is a secret: npx wrangler secret put ACCESS_CODE
+}

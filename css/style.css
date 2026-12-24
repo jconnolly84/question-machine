@@ -8,12 +8,13 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-cont
 h1{margin:0;font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
 .engine{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.95rem}
 .engine select,.engine button{color:var(--ink)}
+#engineNote{flex-basis:100%;margin:0;color:var(--sun);font-weight:600}
 .engine progress{width:180px;accent-color:var(--sun)}
 main{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:28px;padding:28px clamp(16px,3vw,40px);max-width:1500px;margin:auto}
 .controls{display:grid;gap:18px;align-content:start}
 .field{display:grid;gap:5px;font-weight:600}
 input:not([type=checkbox]),select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:400}
-.engine select{width:auto;padding:7px 10px}
+.engine select,.engine input{width:auto!important;padding:7px 10px!important;color:var(--ink)}.engine input{max-width:11em}
 .topic input{font-size:1.2rem;padding:13px}
 fieldset{border:0;padding:0;margin:0}legend{font-weight:600;padding:0;margin-bottom:6px}
 #ladder{display:flex;flex-direction:column-reverse;gap:4px}

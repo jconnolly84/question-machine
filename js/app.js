@@ -1,13 +1,16 @@
 import { BLOOMS, LAYOUTS, fetchSource } from './prompt.js';
 import { Engine } from './engine.js';
+import { OnlineEngine } from './online.js';
+import { ONLINE_URL } from './config.js';
 import { SAMPLES } from './samples.js';
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const MODELS = {
+  ...(ONLINE_URL && { online: { name: 'Online AI', online: true } }),
   better: { id: 'onnx-community/Qwen3.5-4B-ONNX-OPT', dtype: 'q4f16', name: 'Better answers', gb: 2.8 },
   quick:  { id: 'onnx-community/Qwen3.5-2B-ONNX-OPT', dtype: 'q4f16', name: 'Quicker, more mistakes', gb: 1.4 },
 };
-let engine = null, busy = false, card = null, asked = [], error = '', shown = [], tick;
+let gpuBad = '', engine = null, busy = false, card = null, asked = [], error = '', shown = [], tick;
 
 /* ---------- controls ---------- */
 for (const [k, l] of Object.entries(LAYOUTS)) $('layout').append(el('option', { value: k, textContent: l.label }));
@@ -41,7 +44,7 @@ function render() {
   const block = (title, key) => { if (!c[key]) return ''; const p = el('p', { textContent: c[key] }); return el('div', {}, el('h2', { textContent: title }), busy ? p : editable(p, v => c[key] = v)); };
   if (c.points.length) {
     if (!c.sample) {
-      const w = el('p', { className: 'warn' }, el('strong', { textContent: 'Check before use. ' }), 'A small AI wrote this and it can get facts wrong. Click any text to edit it.');
+      const w = el('p', { className: 'warn' }, el('strong', { textContent: 'Check before use. ' }), 'An AI wrote this and it can get facts wrong. Click any text to edit it.');
       if (c.source) w.append(' Facts looked up in ', el('a', { href: c.source.url, target: '_blank', rel: 'noopener', textContent: `${c.source.site}: ${c.source.title}` }), '.');
       a.append(w);
     }
@@ -63,23 +66,40 @@ async function gpuProblem() {
   if (!a) return 'This browser or computer cannot run the AI (it needs WebGPU). Try an up-to-date Chrome or Edge. The examples still work.';
   if (!a.features.has('shader-f16')) return 'This computer’s graphics chip does not support the AI model. The examples still work.';
 }
+const usable = () => Object.entries(MODELS).filter(([, m]) => m.online || !gpuBad);
+const picked = () => $('engine').querySelector('select')?.value;
+const isSaved = key => (localStorage.qmSaved || '').split(',').includes(key);
 function drawEngine(state, extra) {
   const box = $('engine'); box.replaceChildren();
   if (state === 'off') {
-    const s = el('select', { ariaLabel: 'AI model' }, ...Object.entries(MODELS).map(([k, m]) => el('option', { value: k, textContent: `${m.name} (${m.gb} GB)` })));
-    s.value = localStorage.qmModel in MODELS ? localStorage.qmModel : 'better';
-    const saved = localStorage.qmSaved?.split(',') || [];
-    const b = el('button', { type: 'button', onclick: () => start(s.value).catch(() => {}) });
-    const name = () => b.textContent = saved.includes(s.value) ? 'Start the AI' : 'Download the AI (once)';
-    s.onchange = name; name(); box.append(s, b);
+    const list = usable(); if (!list.length) return box.append(gpuBad);
+    const s = el('select', { ariaLabel: 'AI model' }, ...list.map(([k, m]) => el('option', { value: k, textContent: m.online ? `${m.name} (no download)` : `${m.name} (${m.gb} GB download)` })));
+    s.value = list.some(([k]) => k === localStorage.qmModel) ? localStorage.qmModel : list[0][0];
+    const code = el('input', { id: 'code', type: 'password', autocomplete: 'off', placeholder: 'Access code', ariaLabel: 'Access code', value: localStorage.qmCode || '' });
+    const b = el('button', { type: 'button', onclick: () => start(s.value).catch(note) });
+    code.onkeydown = e => { if (e.key === 'Enter') b.click(); };
+    s.onchange = () => { const on = MODELS[s.value].online; code.hidden = !on; b.textContent = on ? 'Connect' : isSaved(s.value) ? 'Start the AI' : 'Download the AI (once)'; };
+    s.onchange(); box.append(s, code, b);
   } else if (state === 'loading') box.append(el('span', { id: 'loadText', textContent: 'Getting the AI ready' }), el('progress', { id: 'loadBar', max: 100, value: 0 }));
-  else box.append(extra);
+  else box.append(extra, el('button', { type: 'button', textContent: 'Change', onclick: () => { if (!busy) { stop(); $('engine').querySelector('select')?.focus(); } } }));
 }
-async function start(key = $('engine').querySelector('select')?.value || 'better') {
-  if (engine) return engine.load();
-  const bad = await gpuProblem(); if (bad) { drawEngine('msg', bad); throw new Error(bad); }
-  localStorage.qmModel = key; drawEngine('loading'); navigator.storage.persist?.();
-  engine = new Engine(MODELS[key]);
+// Connection problems show beside the Connect button and leave the current card alone.
+function note(e) { $('engineNote')?.remove(); $('engine').append(el('p', { id: 'engineNote', textContent: e.message })); scrollTo({ top: 0 }); }
+function stop() { engine?.w?.terminate(); engine = null; drawEngine('off'); }
+async function start(key = picked()) {
+  if (engine) return engine.ready;
+  if (!key) throw new Error(gpuBad);
+  const m = MODELS[key], code = $('code')?.value.trim();
+  if (m.online && !code) { $('code').focus(); throw new Error('Type the access code at the top of the page to use the online AI.'); }
+  localStorage.qmModel = key; drawEngine('loading');
+  if (m.online) {
+    engine = new OnlineEngine(ONLINE_URL, code); $('loadText').textContent = 'Connecting'; $('loadBar').removeAttribute('value');
+    try { await (engine.ready = engine.load()); } catch (e) { if (e.why === 'code') delete localStorage.qmCode; stop(); throw e; }
+    localStorage.qmCode = code;
+    return drawEngine('msg', 'Online AI ready');
+  }
+  navigator.storage.persist?.();
+  engine = new Engine(m);
   try {
     await engine.load(p => {
       if (p.status !== 'progress_total' || !$('loadBar')) return;
@@ -87,10 +107,10 @@ async function start(key = $('engine').querySelector('select')?.value || 'better
       $('loadText').textContent = p.progress >= 99.9 ? 'Warming up' : `Loading ${(p.loaded / 1e9).toFixed(1)} of ${(p.total / 1e9).toFixed(1)} GB`;
     });
     localStorage.qmSaved = [...new Set([...(localStorage.qmSaved?.split(',') || []), key])].filter(Boolean).join(',');
-    drawEngine('msg', `AI ready on this computer (${MODELS[key].name.toLowerCase()})`);
+    drawEngine('msg', `AI ready on this computer (${m.name.toLowerCase()})`);
   } catch (e) {
-    engine.w?.terminate(); engine = null; drawEngine('off');
-    throw new Error(`The AI could not start: ${e.message}. If memory is short, close other programs or pick the quicker model.`);
+    stop();
+    throw new Error(`The AI could not start: ${e.message}. If memory is short, close other programs or pick another AI.`);
   }
 }
 
@@ -99,19 +119,19 @@ async function make(keepQuestion = false) {
   if (busy) return;
   const topic = $('topic').value.trim(); if (!topic) { $('topic').focus(); return; }
   const choices = { topic, age: $('age').value, bloom: document.querySelector('[name=bloom]:checked').value, layout: $('layout').value, notes: $('notes').value.trim() };
-  if (!engine && !(localStorage.qmSaved || '').split(',').includes($('engine').querySelector('select')?.value) && $('engine').querySelector('select')) {
-    const m = MODELS[$('engine').querySelector('select').value];
-    if (!confirm(`This needs a one-off ${m.gb} GB download from Hugging Face, saved in this browser. Download it now?`)) return;
-  }
-  let old = card;
+  const key = picked();
+  if (!engine && key && !MODELS[key].online && !isSaved(key) && !confirm(`This needs a one-off ${MODELS[key].gb} GB download from Hugging Face, saved in this browser. Download it now?`)) return;
+  busy = true; buttons();
+  try { await start(); } catch (e) { busy = false; buttons(); return note(e); }
+  const old = card;
   if (keepQuestion) Object.assign(choices, { topic: old.topic, bloom: old.bloom, layout: old.layout, fixed: { question: old.question, options: old.options } });
-  busy = true; error = '';
+  error = '';
   const blank = { question: '', options: [], points: [], misconception: '', followUp: '', hint: '', starter: '', words: [] };
   card = { ...blank, ...choices, ...(choices.fixed || {}) }; render();
   try {
-    await start();
     let source = null;
-    if (!choices.notes && $('wiki').checked) source = await fetchSource(choices.topic).catch(() => null);
+    // The online AI knows enough without it, and did worse in tests when given Wikipedia text.
+    if (!choices.notes && $('wiki').checked && !(engine instanceof OnlineEngine)) source = await fetchSource(choices.topic).catch(() => null);
     const meta = { ...choices, source };
     const done = await engine.compose({ ...choices, source: source?.text || '', avoid: asked.filter(a => a.topic === choices.topic).map(a => a.q) }, c => { card = { ...c, ...meta }; render(); });
     card = { ...done, ...meta }; asked.push({ topic: choices.topic, q: done.question });
@@ -139,4 +159,4 @@ for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => {
 };
 
 drawEngine('off'); useSample(SAMPLES[0]); $('topic').value = '';
-gpuProblem().then(b => b && drawEngine('msg', b));
+gpuProblem().then(b => { if (b) { gpuBad = b; if (!engine) drawEngine('off'); } });

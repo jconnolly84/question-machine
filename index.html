@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Question Machine</title>
-<meta name="description" content="Type a topic and get a classroom question with key points. The AI runs on your own computer.">
+<meta name="description" content="Type a topic and get a classroom question with key points, using an online AI or one that runs on your own computer.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2317324d'/><text x='16' y='24' font-size='22' font-weight='800' text-anchor='middle' fill='%23ffd23f' font-family='sans-serif'>?</text></svg>">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -26,8 +26,8 @@
     <label class="field">Question style <select id="layout"></select></label>
     <fieldset class="ladder"><legend>Thinking level (Bloom’s)</legend><div id="ladder"></div></fieldset>
     <details class="notes"><summary>Facts to use</summary>
-      <label class="check"><input type="checkbox" id="wiki" checked> Look the topic up on Wikipedia (sends only the topic)</label>
-      <label class="field">Or paste your own lesson notes, which are used instead and stay on this computer
+      <label class="check"><input type="checkbox" id="wiki" checked> Downloaded AI only: look the topic up on Wikipedia (sends only the topic)</label>
+      <label class="field">Or paste your own lesson notes, which are used instead. The online AI sends them to Cloudflare, so leave out pupils’ names and details
         <textarea id="notes" rows="4" maxlength="2500"></textarea></label>
     </details>
   </form>

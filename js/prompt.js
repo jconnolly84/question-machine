@@ -70,7 +70,7 @@ export const clean = s => s.replace(/<\/?[a-z_|]+>|\*\*|__|[<>]/gi, '').replace(
 export async function fetchSource(topic) {
   for (const host of ['simple', 'en']) {
     const u = `https://${host}.wikipedia.org/w/api.php?` + new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: topic, gsrlimit: '1', prop: 'extracts|info', inprop: 'url', explaintext: '1', exsectionformat: 'plain', exchars: '1200', redirects: '1', format: 'json', origin: '*' });
-    const pages = (await (await fetch(u)).json()).query?.pages;
+    const pages = (await (await fetch(u, { signal: AbortSignal.timeout(6000) })).json()).query?.pages;
     const p = pages && Object.values(pages)[0];
     if (p?.extract?.length > 250) return { title: p.title, url: p.fullurl, site: host === 'simple' ? 'Simple English Wikipedia' : 'Wikipedia', text: p.extract.trim() };
   }
